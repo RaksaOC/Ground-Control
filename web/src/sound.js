@@ -1,4 +1,4 @@
-/* Every sound is made here, nothing is a recording: keys, thunks, bells, a room around them and a low hum under it all. Silent until the speaker is pressed. */
+/* The keys are a recorded switch (NovelKeys Cream, see CREDITS.md); every other sound is made here: thunks, bells, a room around them and a low hum under it all. Silent until the speaker is pressed. */
 let ctx = null, on = false, out, room, white, hum = [], last = {};
 const rnd = (a, b) => a + Math.random() * (b - a);
 /* one voice: a source, its shape over time, where it stands, and how much of the room it gets */
@@ -6,9 +6,14 @@ const voice = (src, { at = 0, a = 0.004, len = 0.2, vol = 0.1, pan = 0, to = pan
 const osc = (type, f0, f1, o) => { const s = ctx.createOscillator(); s.type = type; let n = s; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; n = s.connect(f); } const [t, e] = voice(n, o); s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + (o.bend || o.len || 0.2)); s.start(t); s.stop(e); };
 const hiss = (type, fs, q, o) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = white; s.loop = true; f.type = type; f.Q.value = q; const [t, e] = voice(s.connect(f), o), d = (e - t) / Math.max(1, fs.length - 1); f.frequency.setValueAtTime(fs[0], t); fs.slice(1).forEach((x, i) => f.frequency.exponentialRampToValueAtTime(x, t + d * (i + 1))); s.start(t, rnd(0, 1.5)); s.stop(e); };
 const bell = (f, at, vol = 0.07, len = 1.1, pan = 0) => [[1, 1], [2, 0.34], [3.01, 0.2], [5.42, 0.09]].forEach(([k, v], i) => osc('sine', f * k, f * k, { at, len: len / (1 + i * 0.7), vol: vol * v, pan, wet: 0.7 }));
+/* the switch: a sound every 0.3 seconds, down on the five rows, Enter, Backspace, Space, then up again. off: the silence some browsers put before an mp3 */
+let cream = null, off = 0; const ROWS = ['1234567890-=', 'qwertyuiop[]', "asdfghjkl;'", 'zxcvbnm,./'], SPACE = 7, UP = 8, SPACE_UP = 11;
+const record = () => fetch('/assets/keys.mp3').then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).then((b) => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.03) i++; off = i / b.sampleRate - 0.0214; cream = b; }).catch(() => {});
+const press = (n, o) => { const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), t = ctx.currentTime + (o.at || 0); s.buffer = cream; s.playbackRate.value = o.rate; g.gain.value = o.vol; p.pan.value = o.pan; s.connect(g).connect(p).connect(out); s.start(t, Math.max(0, n * 0.3 + 0.0205 + off), 0.27); };
 const SCALE = [196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5];
+const KEYS = 0.6; // how loud
 const KIT = {
-  key: () => { const p = rnd(-0.35, 0.35); hiss('bandpass', [rnd(2200, 3400), 1500], 1.4, { len: 0.028, vol: 0.2, pan: p, a: 0.001, wet: 0.08 }); osc('sine', rnd(190, 230), 95, { len: 0.055, vol: 0.13, pan: p, a: 0.001, wet: 0.08 }); },
+  key: (c) => { const p = rnd(-0.35, 0.35); if (cream) { const row = ROWS.findIndex((r) => r.includes(String(c ?? '').toLowerCase())), big = c === ' ', o = { rate: rnd(0.975, 1.025), pan: p }; press(big ? SPACE : c && row >= 0 ? row : 1 + Math.floor(rnd(0, 3)), { ...o, vol: rnd(0.85, 1.1) * KEYS }); press(big ? SPACE_UP : UP, { ...o, at: rnd(0.07, 0.1), vol: 0.45 * KEYS }); return; } hiss('bandpass', [rnd(2200, 3400), 1500], 1.4, { len: 0.028, vol: 0.2, pan: p, a: 0.001, wet: 0.08 }); osc('sine', rnd(190, 230), 95, { len: 0.055, vol: 0.13, pan: p, a: 0.001, wet: 0.08 }); },
   whoosh: (d = 1) => hiss('bandpass', [240, 1700, 320], 0.9, { a: 0.12, len: 0.36, vol: 0.16, pan: -0.7 * d, to: 0.7 * d, wet: 0.5 }),
   slide: () => { KIT.tick(); osc('sine', 150, 74, { at: 0.2, len: 0.14, vol: 0.24 }); },
   slam: () => { osc('sine', 130, 36, { len: 0.7, vol: 0.5, a: 0.002, wet: 0.35 }); hiss('lowpass', [2600, 180], 0.6, { len: 0.3, vol: 0.28, a: 0.001, wet: 0.6 }); },
@@ -32,7 +37,7 @@ export const play = (name, x) => { if (!on || document.hidden) return; const t =
 const CHORD = { dawn: [55, 82.4, 164.8, 246.9], alarm: [51.9, 73.4, 155.6, 220], night: [49, 73.4, 146.8, 233.1], amber: [58.3, 87.3, 174.6, 220] }; let mood = 'dawn';
 export const scene = (m) => { if (m === mood) return; mood = m; if (ctx) hum.forEach((o, i) => o.frequency.setTargetAtTime(CHORD[m][i], ctx.currentTime, 0.5)); };
 const setup = () => {
-  ctx = new AudioContext(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; out = ctx.createGain(); out.gain.value = 0; out.connect(lim).connect(ctx.destination);
+  ctx = new AudioContext(); record(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; out = ctx.createGain(); out.gain.value = 0; out.connect(lim).connect(ctx.destination);
   const n = ctx.sampleRate * 2; white = ctx.createBuffer(1, n, ctx.sampleRate); const w = white.getChannelData(0); for (let i = 0; i < n; i++) w[i] = Math.random() * 2 - 1;
   const len = Math.round(ctx.sampleRate * 1.9), ir = ctx.createBuffer(2, len, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < len; i++) { y += ((Math.random() * 2 - 1) - y) * 0.45; d[i] = y * Math.pow(1 - i / len, 3.2); } } room = ctx.createConvolver(); room.buffer = ir; const rg = ctx.createGain(); rg.gain.value = 0.5; room.connect(rg).connect(out);
   const pad = ctx.createBiquadFilter(), pg = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(); pad.type = 'lowpass'; pad.frequency.value = 420; lfo.frequency.value = 0.07; lg.gain.value = 170; lfo.connect(lg).connect(pad.frequency); lfo.start(); pg.gain.value = 0.026; pad.connect(pg).connect(out); pg.connect(room);
