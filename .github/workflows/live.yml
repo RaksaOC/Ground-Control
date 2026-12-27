@@ -21,7 +21,7 @@ jobs:
           V=$(node -p 'require("./package.json").version')
           [ "$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null)" = true ] || { echo "No draft for $V, nothing to publish."; exit 0; }
           built=$(gh release view "v$V" --json targetCommitish --jq .targetCommitish); git fetch -q --depth 1 origin "$built"
-          git diff --quiet "$built" HEAD -- src ui build package.json package-lock.json || { echo "::error::The app changed after $V was built. Run scripts/release.sh again."; exit 1; }
+          git diff --quiet "$built" HEAD -- src/backend src/frontend src/models public build package.json package-lock.json || { echo "::error::The app changed after $V was built. Run scripts/release.sh again."; exit 1; }
           gh release download "v$V" -D files && (cd files && sha256sum -c SHA256SUMS.txt)
           gh release edit "v$V" --target "$GITHUB_SHA" --notes-file "docs/releases/$V.md" --draft=false --latest
   site:

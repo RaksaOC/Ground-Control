@@ -1,1 +1,0 @@
-window.__open=function(){var b=document.getElementById("boot");document.documentElement.classList.remove("boot");if(b&&!b.className){b.className="go";setTimeout(function(){b.remove()},800)}};setTimeout(__open,9000);
