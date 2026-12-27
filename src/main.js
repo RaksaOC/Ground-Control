@@ -234,7 +234,7 @@ app.whenReady().then(() => {
     { role: "editMenu" },
     { label: "Go", submenu: [cmd("Search…", "Cmd+K", "search"), cmd("Ask…", "Cmd+Shift+A", "ask"), cmd("Look Back in Time", "Cmd+Shift+T", "past"), cmd("Reconnect", "Cmd+Shift+R", "retry")] },
     { label: "Window", submenu: [cmd("Minimise", "Cmd+M", "min"), cmd("Zoom", "Ctrl+Cmd+M", "max"), cmd("Close All", "Alt+Cmd+W", "closeAll"), cmd("Minimise All", "Alt+Cmd+M", "minAll"), { type: "separator" }, cmd("Next Window", "Cmd+`", "next"), cmd("Left Half", "Ctrl+Alt+Left", "left"), cmd("Right Half", "Ctrl+Alt+Right", "right"), cmd("Fill the Desktop", "Ctrl+Alt+Up", "fill"), cmd("Put Back", "Ctrl+Alt+Down", "back"), cmd("Show Desktop", "F11", "desktop"), { type: "separator" }, { role: "togglefullscreen" }, ...(app.isPackaged ? [] : [{ role: "toggleDevTools" }])] },
-    { label: "Help", role: "help", submenu: [cmd("Keyboard Shortcuts", "Cmd+/", "help"), cmd("Welcome Tour", undefined, "tour"), { type: "separator" }, { label: "Ground Control on GitHub", click: () => outside("https://github.com/RaksaOC/ground-control") }] },
+    { label: "Help", role: "help", submenu: [cmd("Keyboard Shortcuts", "Cmd+/", "help"), cmd("Welcome Tour", undefined, "tour"), { type: "separator" }, { label: "Ground Control on GitHub", click: () => outside("https://github.com/RaksaOC/Ground-Control") }] },
   ]));
   make(); makeTray(); connect();
 });

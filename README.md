@@ -6,7 +6,7 @@
 
 An app for macOS, Windows and Linux that shows a Linux server as a desktop: live numbers, Docker apps and containers, deploys that roll back, logs, databases with nightly backups, files, services, the firewall and a terminal. It uses the `ssh` that is already on your computer, with your keys and your `~/.ssh/config`. No port is opened, and nothing is installed on the server.
 
-**[Website](https://ground-control.chanraksa.com)** · **[Try it in the browser](https://ground-control.chanraksa.com/demo/)** · **[Download](https://github.com/RaksaOC/ground-control/releases/latest)** · macOS 13+ · Windows 10 and 11 · Linux
+**[Website](https://ground-control.chanraksa.com)** · **[Try it in the browser](https://ground-control.chanraksa.com/demo/)** · **[Download](https://github.com/RaksaOC/Ground-Control/releases/latest)** · macOS 13+ · Windows 10 and 11 · Linux
 
 ![Monitor: processor, memory, network and disk, live](docs/images/monitor.webp)
 
@@ -97,7 +97,7 @@ You need a Linux server you can sign in to with SSH. If `ssh you@server` works i
 More than one server? Add them in Settings → Servers and switch from the menu bar.
 
 ## Install
-Files are on the [releases page](https://github.com/RaksaOC/ground-control/releases/latest), with checksums in `SHA256SUMS.txt`. The app isn't signed with a paid certificate, so each system asks once.
+Files are on the [releases page](https://github.com/RaksaOC/Ground-Control/releases/latest), with checksums in `SHA256SUMS.txt`. The app isn't signed with a paid certificate, so each system asks once.
 
 | System | File | First launch |
 |---|---|---|
@@ -140,7 +140,7 @@ Two features borrow programs from your computer, and are off without them: `gh` 
 - Ask gets no tools. It can only request readings from a short list, secrets are taken out before anything is sent, and what it suggests waits for you to press it.
 - No accounts and no analytics. Your servers' names and history stay in the app's folder on your computer.
 
-Found a hole? Please [report it privately](https://github.com/RaksaOC/ground-control/security/advisories/new).
+Found a hole? Please [report it privately](https://github.com/RaksaOC/Ground-Control/security/advisories/new).
 
 ## Build
     npm install
