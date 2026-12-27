@@ -1,0 +1,12 @@
+app/
+site/
+dist/
+public/
+web/public/
+**/*.json
+**/*.md
+**/*.yml
+**/*.css
+**/*.html
+*.py
+src/frontend/lib/looks.ts

@@ -1,0 +1,1 @@
+{"root":["./app.ts","./layout.test.ts","./operations.test.ts","./server.ts","./ssh.test.ts","../models/bridge.ts","../models/live.ts","../models/ops.ts","../models/record.ts","../models/server.ts","../models/settings.ts","../frontend/models/globals.d.ts"],"version":"5.9.3"}

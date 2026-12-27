@@ -116,21 +116,26 @@ Two features borrow programs from your computer, and are off without them: `gh` 
  window ──names an action──▶ main process ──one checked command──▶ ssh ══ port 22 ══▶ sshd ──▶ docker, systemctl, files
 ```
 
-- **The window can't send commands.** It names an action from the list in `src/ops.js` and passes values. Each value is checked there before it goes into a command. Only the terminal sends what you type.
-- **One connection is shared.** macOS and Linux use ssh's own ControlMaster. The ssh in Windows can't do that, so `src/mux.js` carries everything over one session.
-- **Live numbers** come from `src/agent.py`. It is sent over SSH, runs from memory, and ends when the app closes.
+- **The window can't send commands.** It names an action from the list in `src/backend/services/operations` and passes values. Each value is checked there before it goes into a command. Only the terminal sends what you type.
+- **One connection is shared.** macOS and Linux use ssh's own ControlMaster. The ssh in Windows can't do that, so `src/backend/core/mux.ts` carries everything over one session.
+- **Live numbers** come from `src/backend/services/agent.py`. It is sent over SSH, runs from memory, and ends when the app closes.
 - **History** is one line a minute, kept on your computer for 31 days. If you turn on recording, one script and one cron line do the same on the server while your computer is off. Turning it off removes both.
 
 | Where | What |
 |---|---|
-| `src/ssh.js`, `mux.js`, `setup.js` | The connection, and the first hello |
-| `src/ops.js` | Every action the window may ask for |
-| `src/watch.js`, `record.js`, `backup.js` | Live numbers, history, database copies |
-| `src/ask.js`, `redact.js`, `github.js` | Claude Code and `gh` |
-| `ui/js`, `ui/apps` | The desktop, and one file per app |
-| `ui/js/brain.js` | Works out what's wrong and what would fix it |
-| `ui/js/demo.js` | The made-up server |
+| `src/models` | The shapes both sides share: servers, live numbers, settings, every action and its answer |
+| `src/backend/main.ts`, `preload.ts`, `app/` | The desktop app's own side: windows, menu, settings, and the one bridge to the window |
+| `src/backend/core` | The SSH connection, the checks on every value, taking secrets out |
+| `src/backend/services` | The first hello, live numbers, history, database copies, Ask |
+| `src/backend/services/operations` | Every action the window may ask for, one file per subject |
+| `src/frontend/lib` | Building pages, dialogs, charts, live data |
+| `src/frontend/services` | What needs no screen: `brain.ts` works out what's wrong, `demo.ts` is the made-up server |
+| `src/frontend/shell`, `apps` | The desktop, and one file per app |
+| `src/tests` | The tests, and a stand-in server |
+| `public/` | Pages, styles, fonts and icons, as they are |
 | `web/` | The website |
+
+It is TypeScript, checked strictly. `src/models/ops.ts` lists what each action takes and gives back, so the window and the server side can't disagree: neither compiles if they do. `scripts/compile.mts` turns `src` into `app/`, file by file, and that is what runs.
 
 ## Safety
 - Stopping SSH, closing its port and deleting system folders are refused. Stopping the web proxy needs a typed word.
@@ -146,12 +151,13 @@ Found a hole? Please [report it privately](https://github.com/RaksaOC/Ground-Con
     npm install
     npm start          # run it
     npm test           # tests that never contact a server
+    npm run check      # types only
     npm run app        # build the app for this computer into dist/
     npm run dist       # build the installers
 
-`node test/app.mjs <the built app> <folder>` walks through a finished build and takes pictures. `test/server.mjs` goes from the first hello to a deploy on a real, throwaway server. GitHub runs both for every pull request, on an Intel Mac, Windows and Ubuntu. `scripts/release.sh` builds every installer on one Apple silicon Mac, with Docker for Linux, and puts them into a draft release. A merge into `main` publishes that draft and the website.
+`node app/tests/app.js <the built app> <folder>` walks through a finished build and takes pictures. `app/tests/server.js` goes from the first hello to a deploy on a real, throwaway server. GitHub runs both for every pull request, on an Intel Mac, Windows and Ubuntu. `scripts/release.sh` builds every installer on one Apple silicon Mac, with Docker for Linux, and puts them into a draft release. A merge into `main` publishes that draft and the website.
 
-The website is in `web/` (three.js, Lenis): `npm install && npm run build` there puts it into `site/`, together with the demo. The film on its laptop is the app itself on the made-up server, recorded by `web/film.mjs`. Its sounds are made in the browser by `web/src/sound.js`.
+The website is in `web/` (three.js, Lenis): `npm install && npm run build` there puts it into `site/`, together with the demo. The film on its laptop is the app itself on the made-up server, recorded by `web/film.mts`. Its sounds are made in the browser by `web/src/audio/sound.ts`.
 
 ## Design
 The look is called **Launch**: ink, cream, and a dawn behind a planet (tangerine, amber, sky), with giant type and few words. It shares its colours and type with [Tactile](https://github.com/RaksaOC/Tactile). Four rules:

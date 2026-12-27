@@ -22,12 +22,13 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci
+      - run: npm run check
       - run: npm test
       - run: npx electron-builder ${{ matrix.only }} --publish never && ls -la dist
         shell: bash
       - name: Walk through the app
         shell: bash
-        run: ${{ matrix.run }} node test/app.mjs "${{ matrix.app }}" shots
+        run: ${{ matrix.run }} node app/tests/app.js "${{ matrix.app }}" shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.os }}", path: shots, if-no-files-found: ignore }
@@ -38,7 +39,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - run: npm ci && npm run compile
       - name: Make a throwaway user and an SSH server
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq openssh-server fail2ban >/dev/null
@@ -48,9 +49,9 @@ jobs:
           sudo mkdir -p /run/sshd && sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=yes -o UsePAM=yes
           chmod go-w "$HOME"
       - name: From the first hello to a deploy
-        run: GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node test/server.mjs
+        run: GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node app/tests/server.js
       - name: The same over one shared connection, as on Windows
-        run: GC_MUX=1 GC_PASSWORD= GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node test/server.mjs
+        run: GC_MUX=1 GC_PASSWORD= GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node app/tests/server.js
   site:
     runs-on: ubuntu-24.04
     steps:

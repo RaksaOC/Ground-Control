@@ -11,12 +11,12 @@ if [ "$1" = --keep ]; then OUT=$2; mkdir -p "$OUT"; else
   OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
   D=$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null || echo none); [ "$D" != false ] || { echo "$V is already published."; exit 1; }
 fi
-npm test
+npm test   # compiles too
 npx electron-builder --mac dmg zip --arm64 --x64 --publish never -c.directories.output="$OUT/mac"
 npx electron-builder --win --publish never -c.directories.output="$OUT/win"
 mkdir -p "$OUT/linux"; git archive HEAD | docker run --rm -i --platform linux/amd64 -v "$OUT/linux:/out" node:24-bookworm sh -ec '
-  mkdir /w && cd /w && tar x && npm ci --no-audit --no-fund && npx electron-builder --linux --x64 --publish never && cp dist/*.AppImage dist/*.deb dist/*.tar.gz /out'
-node test/app.mjs "$OUT/mac/mac-arm64/Ground Control.app/Contents/MacOS/Ground Control" "$OUT/shots"   # Intel, Windows and Linux are walked through on GitHub, on real ones
+  mkdir /w && cd /w && tar x && npm ci --no-audit --no-fund && npm run compile && npx electron-builder --linux --x64 --publish never && cp dist/*.AppImage dist/*.deb dist/*.tar.gz /out'
+node app/tests/app.js "$OUT/mac/mac-arm64/Ground Control.app/Contents/MacOS/Ground Control" "$OUT/shots"   # Intel, Windows and Linux are walked through on GitHub, on real ones
 mkdir -p "$OUT/files"; mv "$OUT"/mac/*.dmg "$OUT"/mac/*.zip "$OUT"/win/*.exe "$OUT"/win/*.zip "$OUT"/linux/* "$OUT/files"
 (cd "$OUT/files" && shasum -a 256 -- * | tee SHA256SUMS.txt)
 [ "$1" != --keep ] || exit 0
