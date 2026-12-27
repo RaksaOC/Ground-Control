@@ -1,0 +1,65 @@
+# Every pull request: the tests, a real build on each system, and a walk through the app on a real Linux server.
+name: Check
+on:
+  pull_request:
+  workflow_dispatch:
+concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+permissions:
+  contents: read
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, only: "--dir --x64", app: "dist/mac/Ground Control.app/Contents/MacOS/Ground Control" }
+          - { os: windows-2025, app: "dist/win-unpacked/Ground Control.exe" }
+          - { os: ubuntu-24.04, app: "dist/linux-unpacked/ground-control", run: "xvfb-run -a" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder ${{ matrix.only }} --publish never && ls -la dist
+        shell: bash
+      - name: Walk through the app
+        shell: bash
+        run: ${{ matrix.run }} node test/app.mjs "${{ matrix.app }}" shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.os }}", path: shots, if-no-files-found: ignore }
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Make a throwaway user and an SSH server
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq openssh-server fail2ban >/dev/null
+          sudo useradd -m -s /bin/bash -G docker pilot
+          PW=$(openssl rand -hex 12); echo "::add-mask::$PW"; echo "pilot:$PW" | sudo chpasswd; echo "GC_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo 'pilot ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/pilot >/dev/null
+          sudo mkdir -p /run/sshd && sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=yes -o UsePAM=yes
+          chmod go-w "$HOME"
+      - name: From the first hello to a deploy
+        run: GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node test/server.mjs
+      - name: The same over one shared connection, as on Windows
+        run: GC_MUX=1 GC_PASSWORD= GC_HOST=pilot@127.0.0.1 GC_PORT=2222 node test/server.mjs
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: cd web && npm ci && npm run build
+      - name: Serve it the way the server does
+        run: |
+          docker build -q -t web -f web/Dockerfile . && docker run -d --name web -p 8080:80 web && sleep 3
+          at() { curl -s -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:8080$1"; }
+          [ "$(at /)" = "200 text/html" ] && [ "$(at /demo/)" = "200 text/html" ] && [ "$(at /main.js | cut -c1-3)" = 200 ] && [ "$(at /nope | cut -c1-3)" = 404 ] && curl -sI http://127.0.0.1:8080/ | grep -i content-security-policy && docker exec web nginx -t

@@ -1,0 +1,52 @@
+# A merge into main goes live: the website is built and deployed, and the draft release of the version in package.json is published.
+# To release again: raise the version, add docs/releases/<version>.md, commit, and run scripts/release.sh before the merge.
+name: Live
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: { group: live }
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the draft, if there is one and the app hasn't changed since
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p 'require("./package.json").version')
+          [ "$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null)" = true ] || { echo "No draft for $V, nothing to publish."; exit 0; }
+          built=$(gh release view "v$V" --json targetCommitish --jq .targetCommitish); git fetch -q --depth 1 origin "$built"
+          git diff --quiet "$built" HEAD -- src ui build package.json package-lock.json || { echo "::error::The app changed after $V was built. Run scripts/release.sh again."; exit 1; }
+          gh release download "v$V" -D files && (cd files && sha256sum -c SHA256SUMS.txt)
+          gh release edit "v$V" --target "$GITHUB_SHA" --notes-file "docs/releases/$V.md" --draft=false --latest
+  site:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: cd web && npm ci && npm run build
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker build -f web/Dockerfile -t "ghcr.io/raksaoc/ground-control-web:$GITHUB_SHA" . && docker push "ghcr.io/raksaoc/ground-control-web:$GITHUB_SHA"
+      - name: Switch the server to it
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning::DEPLOY_SSH_KEY isn't set, so the server keeps the page it has."; exit 0; fi
+          install -m 700 -d ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy && printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s\n%s\n' "$GITHUB_ACTOR" "$TOKEN" | ssh -i ~/.ssh/deploy -o BatchMode=yes "$HOST" "ground-control-web $GITHUB_SHA"
