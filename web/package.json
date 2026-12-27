@@ -1,0 +1,9 @@
+{
+  "name": "ground-control-web",
+  "private": true,
+  "type": "module",
+  "description": "The page at ground-control.chanraksa.com. Sources here, built into ../site together with the live demo (a copy of ../ui)",
+  "scripts": { "build": "node build.mjs", "dev": "node build.mjs --watch" },
+  "dependencies": { "lenis": "^1.2.1", "three": "^0.174.0" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

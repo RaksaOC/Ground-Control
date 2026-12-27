@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stands in for docker in the tests. FAKE_BAD holds an image tag that never becomes healthy.
+case "$*" in
+  "compose pull") grep -q ":missing" compose.yaml && { echo "manifest unknown" >&2; exit 1; }; echo pulled;;
+  "compose up"*) grep -q ":${FAKE_BAD:-sick}" compose.yaml && { echo "unhealthy" >&2; exit 1; }; echo up;;
+  "ps -a --format"*) echo "$FAKE_DIRS";;
+  *) :;;
+esac

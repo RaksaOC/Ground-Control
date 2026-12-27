@@ -1,0 +1,10 @@
+/* The two pictures for windows with nothing to show. They take their colours from the theme (.sv in os.css). */
+export default {
+  /* A planet with one moon and nothing on it. */
+  empty: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" fill="none"><g fill="var(--a-soft)"><circle cx="42" cy="58" r="3"/><circle cx="284" cy="38" r="4"/><circle cx="252" cy="176" r="3"/><circle cx="76" cy="168" r="4"/><circle cx="118" cy="18" r="2.500"/></g>
+<path d="M52 142C20 120 74 62 160 62" stroke="var(--a-soft)" stroke-width="12" stroke-linecap="round"/><circle cx="160" cy="108" r="66" fill="var(--a-line)"/><path d="M103 141a66 66 0 0 0 114 0c-34 14-80 14-114 0z" fill="var(--a-accent)"/><circle cx="136" cy="88" r="11" fill="var(--a-paper)" opacity=".28"/><circle cx="178" cy="74" r="6" fill="var(--a-paper)" opacity=".28"/><circle cx="186" cy="108" r="14" fill="var(--a-paper)" opacity=".28"/>
+<path d="M160 62c92 0 142 50 104 78-32 24-168 26-212 2" stroke="var(--a-soft)" stroke-width="12" stroke-linecap="round"/><path d="M52 142c44 24 180 22 212-2" stroke="var(--a-accent)" stroke-width="12" stroke-linecap="round" opacity=".0"/><circle cx="270" cy="122" r="17" fill="var(--a-accent)"/></svg>`,
+  /* A dish that hears nothing. */
+  offline: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" fill="none"><path d="M118 196h92l-30-62h-26z" fill="var(--a-line)"/><path d="M96 196h136" stroke="var(--a-line)" stroke-width="12" stroke-linecap="round"/><path d="M84 52a86 86 0 0 0 122 122z" fill="var(--a-line)"/><path d="M84 52a86 86 0 0 0 122 122" stroke="var(--a-soft)" stroke-width="0"/><path d="M145 113l43-43" stroke="var(--a-line)" stroke-width="11" stroke-linecap="round"/><circle cx="192" cy="66" r="14" fill="var(--a-accent)"/>
+<path d="M214 100a44 44 0 0 0-56-56" stroke="var(--a-soft)" stroke-width="11" stroke-linecap="round" stroke-dasharray="20 17"/><path d="M243 112a76 76 0 0 0-97-97" stroke="var(--a-soft)" stroke-width="11" stroke-linecap="round" stroke-dasharray="20 17"/><path d="M252 34l30 30m0-30l-30 30" stroke="var(--a-accent)" stroke-width="12" stroke-linecap="round"/></svg>`,
+};
