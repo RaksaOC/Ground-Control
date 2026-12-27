@@ -55,16 +55,24 @@ function run() {
   const cols = SKY.dawn.map(rgb);
   const mood = { dawn: SKY.dawn.map(rgb), alarm: SKY.alarm.map(rgb), night: SKY.night.map(rgb), amber: SKY.amber.map(rgb) };
 
+  /* Before the page opens, every scene is drawn once behind the loading screen (#boot), so nothing has to be built while scrolling */
+  const WARM = [0.05, 0.4, 0.75, 1.1, 1.4, 1.7, 1.95, 2.1, 2.3, 2.6, 2.9, 3.1, 3.3, 3.5, 3.65, 3.9, 4.1, 4.4, 4.7, 4.95, 5.1, 5.3, 5.5, 5.62, 5.8, 6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.95, 7.2, 7.6, 8, 8.6, 8.9, 9.2, 9.35, 9.5, 9.7]; let warm = document.documentElement.classList.contains('boot') ? 0 : -1, warmAt = 0, lit = 0;
+  if (warm === 0) lenis?.stop();
+  const wt = () => { // the place on the page to draw while warming, or null
+    if (warm < 0) return null; const n = warm++, k = n >> 1; if (!n) warmAt = performance.now(); // two frames each: the words are laid out in one and seen in the next
+    if (k < WARM.length && performance.now() - warmAt < 5000) { opened = 1; $('#boot')?.style.setProperty('--p', (0.2 + 0.8 * k / WARM.length).toFixed(2)); return WARM[k]; }
+    warm = -1; opened = 0; lit = 1; st = null; ot = scrollY; frames = 0; slow = 0; flash = -1; stage.u.flash.value = 0; lastApp = -1; for (const w of words) { w.leave(1); for (let i = 0; i < 40; i++) w.step(0.05, null); } word = null; wkey = ''; for (const c in was) delete was[c]; reel && (reel.currentTime = 0); window.__open?.(); lenis?.start(); return null;
+  };
   function frame(ms) {
     requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - last) / 1000), now = ms / 1000; last = ms; if (document.hidden) return;
     if (++frames > 40 && frames < 400) { slow += dt > 0.026 ? 1 : -0.4; if (slow > 26 && stage.q > 0.6) { stage.q -= 0.2; slow = 0; stage.resize(); } slow = Math.max(0, slow); }
-    const y = scrollY, tq = timeOf(y); st = st == null || Math.abs(tq - st) > 1.2 ? tq : st + (tq - st) * Math.min(1, dt * 14); const t = st, sec = clamp(Math.floor(timeOf(y + H * 0.5)), 0, secs.length - 1), p = (i) => clamp(t - i, 0, 1);
+    const w0 = wt(), y = scrollY, tq = w0 ?? timeOf(y); st = w0 != null || st == null || Math.abs(tq - st) > 1.2 ? tq : st + (tq - st) * Math.min(1, dt * 14); const t = st, sec = clamp(Math.floor(timeOf(y + H * 0.5)), 0, secs.length - 1), p = (i) => clamp(t - i, 0, 1);
     const speed = Math.abs(y - ot) / Math.max(dt, 0.001) / H; ot = y; stage.u.warp.value += (Math.min(1, speed * 0.16) - stage.u.warp.value) * Math.min(1, dt * 6);
     ptr.sx += ((fine && ptr.on ? ptr.x - 0.5 : 0) - ptr.sx) * Math.min(1, dt * 5); ptr.sy += ((fine && ptr.on ? ptr.y - 0.5 : 0) - ptr.sy) * Math.min(1, dt * 5); const lx = ptr.sx, ly = ptr.sy, sm = tall(); stage.u.ptr.value.set(0.5 + lx, 0.5 - ly);
 
     /* the sky */
     const hy = kf(t, [[0, 0.2], [0.7, 0.05], [1.2, -0.04], [2, -0.1], [2.6, -0.32], [3.05, -0.14], [3.55, -0.12], [3.75, -0.02], [4.1, -0.18], [5, -0.08], [6, 0.02], [6.9, 0.02], [7.05, -0.2], [8.7, -0.2], [9.34, -0.12], [9.55, 0.2]]), pw = kf(t, [[0, 1], [0.8, 0.75], [1.5, 0.6], [2.4, 0.5], [3.05, 0.9], [4.1, 0.55], [5, 0.8], [6, 1], [6.9, 0.9], [7.1, 0.55], [8.7, 0.55], [9.04, 0.75], [9.34, 0.75], [9.55, 1.05]]);
-    stage.u.t.value = now; stage.u.hy.value = hy + (1 - out(opened)) * -0.5; stage.u.power.value = pw * out(opened); stage.u.blue.value = kf(t, [[0, 1], [2, 1], [3, 0.3], [4, 1.4], [5, 0.9], [7, 0.8], [9, 0.9]]);
+    stage.u.t.value = now; stage.u.hy.value = hy + (1 - Math.max(lit, out(opened))) * -0.5; stage.u.power.value = pw * Math.max(lit, out(opened)); stage.u.blue.value = kf(t, [[0, 1], [2, 1], [3, 0.3], [4, 1.4], [5, 0.9], [7, 0.8], [9, 0.9]]);
     const tone = t < 3.05 ? 'dawn' : t < 3.58 ? 'alarm' : t < 4.02 ? 'dawn' : t < 4.95 ? 'night' : t < 5.02 ? 'dawn' : t > 5.5 && t < 5.66 ? 'alarm' : t < 5.9 ? 'amber' : 'dawn'; cols.forEach((c, i) => { c.lerp(mood[tone][i], Math.min(1, dt * 5)); stage.u.c.value[i].copy(c); });
     stage.rim.color.setRGB(cols[2].x, cols[2].y, cols[2].z); if (flash >= 0) { flash += dt * 1.1; stage.u.flash.value = flash; if (flash >= 1) { flash = -1; stage.u.flash.value = 0; } }
 
@@ -121,6 +129,6 @@ function run() {
   const was = {}, cue = (k, now, n, x) => { if (now && was[k] === false) play(n, x); was[k] = now; };
   const text2 = (n, s) => { if (n.textContent !== s) n.textContent = s; };
   if (location.search.includes('dbg')) window.__t = { stage, tops: () => tops, lenis };
-  const first = load('desk'), go = () => { window.__open?.(); last = performance.now(); requestAnimationFrame(frame); }; let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; const iv = setInterval(() => { if (first.ready) { clearInterval(iv); once(); } }, 40); setTimeout(once, 3000);
-  setTimeout(() => ['monitor', ...APPS.map((a) => a[0])].forEach((n, i) => setTimeout(() => load(n), i * 120)), 2500);
+  const first = load('desk'), go = () => { last = performance.now(); requestAnimationFrame(frame); }; let gone = false; const once = () => { if (!gone) { gone = true; go(); } }; // the pictures of the app first; a slow connection doesn't hold the page for long
+  const pics = [...new Set(['desk', 'monitor', ...APPS.map((a) => a[0])])].map(load), iv = setInterval(() => { const n = pics.filter((t) => t.ready).length; $('#boot')?.style.setProperty('--p', (0.05 + 0.15 * n / pics.length).toFixed(2)); if (n === pics.length) { clearInterval(iv); once(); } }, 60); setTimeout(() => { clearInterval(iv); once(); }, 3500);
 }
