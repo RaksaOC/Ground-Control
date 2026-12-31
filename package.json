@@ -1,7 +1,7 @@
 {
   "name": "ground-control",
   "productName": "Ground Control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A desktop for your server. Apps, containers, logs, files, databases and a terminal, over plain SSH.",
   "main": "app/backend/main.js",
   "private": true,
