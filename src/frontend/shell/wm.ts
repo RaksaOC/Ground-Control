@@ -251,8 +251,8 @@ export async function open(id: string, args: WinArgs = {}, fresh = false): Promi
           T = Y < 4,
           near = S.h * 0.22;
         if (Y < 46 && !strip) desk().append((strip = zones("snapbar glass")));
-        strip?.classList.toggle("in", Y < (strip.classList.contains("in") ? 130 : 46) && Math.abs(X - S.w / 2) < 430);
-        const over = strip?.classList.contains("in")
+        strip?.classList.toggle("down", Y < (strip.classList.contains("down") ? 130 : 46) && Math.abs(X - S.w / 2) < 430);
+        const over = strip?.classList.contains("down")
           ? (document.elementsFromPoint(m.clientX, m.clientY).find((n) => (n as HTMLElement).dataset?.z) as HTMLElement | undefined)
           : null;
         strip?.querySelectorAll(".on").forEach((n) => n !== over && n.classList.remove("on"));
